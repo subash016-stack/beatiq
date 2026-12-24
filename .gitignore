@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+/.pnp
+.pnp.*
+
+# Next.js build outputs
+/.next/
+/out/
+/build/
+next-env.d.ts
+tsconfig.tsbuildinfo
+
+# Testing & coverage
+/coverage/
+playwright-report/
+test-results/
+
+# Local environment & runtime data
+.env
+.env.local
+.env*.local
+.beatiq-data/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+.vscode/*
+!.vscode/extensions.json
+
+# Note: data/raw/ contains Intersect supplied evaluation CSVs.
+# Review company policy before pushing data/raw/ to a public repository.

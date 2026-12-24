@@ -1,0 +1,34 @@
+{
+  "appName": "BeatIQ",
+  "tagline": "Right Outlet. Right Conversation. Reliable Evidence.",
+  "nav": {
+    "today": "Today",
+    "outlets": "Outlets",
+    "visits": "Visits",
+    "followUps": "Follow-ups",
+    "profile": "Profile"
+  },
+  "bdm": {
+    "todaysVisits": "Today's Visits",
+    "recommended": "Recommended Outlets",
+    "pendingFollowUps": "Pending Follow-ups",
+    "completedVisits": "Submitted Visits",
+    "pendingSync": "Pending Sync",
+    "billingFreshness": "Billing data through",
+    "startVisit": "Start Visit",
+    "viewIntel": "Intelligence",
+    "captureLocation": "Capture Location",
+    "capturePhoto": "Capture Storefront Photo",
+    "uploadFallback": "Upload Photo Fallback",
+    "salesPerformance": "Sales Performance",
+    "conversationChecklist": "Conversation Checklist",
+    "nextOrder": "Next Order & Outcome",
+    "followUp": "Follow-up Commitment",
+    "submitVisit": "Submit Visit",
+    "saveOffline": "Save Draft Offline",
+    "offlineBanner": "You are offline. Visits will be saved safely on this device and synced when connectivity returns.",
+    "onlineSynced": "Online — all drafts synced",
+    "syncNow": "Sync Now",
+    "maxItemsNote": "Focused 5-item max checklist"
+  }
+}

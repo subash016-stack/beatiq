@@ -1,0 +1,225 @@
+{
+  "generatedAt": "2026-12-24T18:25:16.664Z",
+  "sourceFiles": [
+    {
+      "name": "outlets.csv",
+      "present": true,
+      "rowCount": 820
+    },
+    {
+      "name": "billing-monthly.csv",
+      "present": true,
+      "rowCount": 2142
+    },
+    {
+      "name": "visit-log.csv",
+      "present": true,
+      "rowCount": 5904
+    },
+    {
+      "name": "bdms.csv",
+      "present": false,
+      "rowCount": 0,
+      "note": "Not supplied in upload. 12 BDMs (BDM001–BDM012) derived deterministically from visit-log.csv."
+    }
+  ],
+  "outlets": {
+    "total": 820,
+    "uniqueCodes": 820,
+    "missingName": 9,
+    "missingPhone": 57,
+    "invalidPhoneZero": 32,
+    "missingCreditDays": 108,
+    "missingCoordinates": 108,
+    "blankStatus": 77,
+    "sharedCoordinateGroups": 20,
+    "sharedCoordinateOutlets": 40,
+    "leadingTrailingSpaceNames": 8,
+    "byType": {
+      "Premium Reseller": 111,
+      "General Trade": 444,
+      "Mobile Specialist": 222,
+      "Multi-Yard": 43
+    },
+    "byTerritoryNormalized": {
+      "Thanjavur": 51,
+      "Karur": 81,
+      "Chennai": 61,
+      "Dindigul": 64,
+      "Tiruchirappalli": 73,
+      "Tirunelveli": 66,
+      "Salem": 67,
+      "Vellore": 80,
+      "Coimbatore": 85,
+      "Tiruppur": 55,
+      "Madurai": 67,
+      "Erode": 70
+    },
+    "byStatusRaw": {
+      "Active": 259,
+      "ACTIVE": 85,
+      "active": 77,
+      "Inactive": 73,
+      "(blank)": 77,
+      "Dormant": 86,
+      "Hold": 79,
+      "dormant": 84
+    },
+    "byStatusNormalized": {
+      "active": 421,
+      "inactive": 73,
+      "unknown": 77,
+      "dormant": 170,
+      "hold": 79
+    },
+    "rawTownVariantCount": 40,
+    "onboardedDateFormats": {
+      "DD/MM/YYYY": 423,
+      "YYYY-MM-DD": 215,
+      "DD-Mon-YY": 182
+    }
+  },
+  "billing": {
+    "totalRows": 2142,
+    "uniqueOutletsWithBilling": 492,
+    "outletsWithNoBilling": 328,
+    "duplicateOutletMonth": 0,
+    "invalidOutletReferences": 0,
+    "zeroRows": 41,
+    "negativeRows": 0,
+    "months": [
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07"
+    ],
+    "monthlyActiveCounts": {
+      "2026-02": 457,
+      "2026-03": 413,
+      "2026-04": 356,
+      "2026-05": 314,
+      "2026-06": 282,
+      "2026-07": 279
+    },
+    "monthlyTotalValue": {
+      "2026-02": 352684000,
+      "2026-03": 334998000,
+      "2026-04": 358577000,
+      "2026-05": 309856000,
+      "2026-06": 311511000,
+      "2026-07": 332743000
+    },
+    "monthlyUnits": {
+      "2026-02": 4171,
+      "2026-03": 3794,
+      "2026-04": 4155,
+      "2026-05": 3605,
+      "2026-06": 3540,
+      "2026-07": 3696
+    }
+  },
+  "visits": {
+    "totalRows": 5904,
+    "uniqueVisitIds": 5904,
+    "invalidOutletReferences": 0,
+    "uniqueOutletsVisited": 819,
+    "unvisitedOutlets": 1,
+    "missingOutletName": 231,
+    "missingCheckIn": 14,
+    "missingDuration": 811,
+    "missingPurpose": 534,
+    "missingRemarks": 2262,
+    "shopClosedRemarks": 474,
+    "ownerUnavailableRemarks": 436,
+    "dateFormats": {
+      "DD/MM/YYYY": 4155,
+      "YYYY-MM-DD": 1749
+    },
+    "ambiguousDatesAssumingDmy": 1508,
+    "anomalousCheckInHoursCount": 31,
+    "onTheHourCheckIns": 440,
+    "duplicateBdmDateTimeCount": 15,
+    "outletsVisitedByMultipleBdms": 46,
+    "visitsByBdm": {
+      "BDM012 (Yuvaraj S)": 533,
+      "BDM006 (Jegan R)": 460,
+      "BDM007 (Mohan Raj)": 435,
+      "BDM011 (Ilango M)": 543,
+      "BDM002 (Prakash M)": 511,
+      "BDM008 (Sathya N)": 484,
+      "BDM004 (Ashok Kumar)": 500,
+      "BDM009 (Gowtham S)": 491,
+      "BDM003 (Vetri S)": 489,
+      "BDM010 (Praveen K)": 510,
+      "BDM005 (Dhanush P)": 467,
+      "BDM001 (Sundar R)": 481
+    },
+    "purposesRaw": {
+      "Collection": 574,
+      "followup": 584,
+      "Routine visit": 845,
+      "Complaint": 561,
+      "Follow up": 568,
+      "New onboarding": 590,
+      "Stock check": 527,
+      "(blank)": 534,
+      "Order": 568,
+      "routine": 553
+    },
+    "remarksRaw": {
+      "(blank)": 2262,
+      "owner not available": 436,
+      "discussed scheme": 483,
+      "will order next week": 471,
+      "shop closed": 474,
+      "display not as per norms": 433,
+      "stock displayed": 447,
+      "asked for better margin": 460,
+      "collection pending": 438
+    }
+  },
+  "demoCandidates": [
+    {
+      "label": "High-Value Declining Outlet",
+      "outletCode": "OA0215",
+      "outletName": "Sri Krishna Electronics",
+      "town": "Madurai (raw: Mdu)",
+      "type": "Mobile Specialist",
+      "reason": "Billed ₹31.96L in Jun 2026, dropped 74.5% to ₹8.16L in Jul 2026. Has valid GPS & 10 legacy visits."
+    },
+    {
+      "label": "Stopped Billing Outlet",
+      "outletCode": "OA0096",
+      "outletName": "New Star Traders",
+      "town": "Tirunelveli",
+      "type": "Mobile Specialist",
+      "reason": "Marked ACTIVE in master CSV yet has no billing records after Mar 2026 (May–Jul missing)."
+    },
+    {
+      "label": "Missing Master Coordinates",
+      "outletCode": "OA0043",
+      "outletName": "Jeyam Electronics",
+      "town": "Vellore",
+      "type": "General Trade",
+      "reason": "Marked Dormant yet billed ₹25.16L in Jul 2026! Missing GPS demonstrates graceful fallback & location proposal."
+    },
+    {
+      "label": "Shared Wall / Duplicate Coords",
+      "outletCode": "OA0007",
+      "outletName": "Modern Communications",
+      "town": "Tirunelveli",
+      "type": "Mobile Specialist",
+      "reason": "Shares exact GPS (8.739713, 77.734022) with OA0806 — illustrates why GPS-only verification is insufficient."
+    }
+  ],
+  "limitations": [
+    "bdms.csv was not uploaded; BDM territories are inferred from majority outlet visits in visit-log.csv.",
+    "41 explicit zero-billing rows are preserved separately from 328 outlets with no billing rows (unknown/inactive).",
+    "1,508 visit dates in DD/MM/YYYY format have distinct day and month both <= 12; DD/MM/YYYY is confirmed by dataset max values (day <= 31, month <= 7).",
+    "Legacy visits with off-hours timestamps (31 rows) or short duration are flagged as anomalies for review, NOT accused as fraud.",
+    "Master outlet Status frequently contradicts actual billing (e.g. OA0043 Dormant billing ₹25.16L; OA0096 ACTIVE with no billing since Mar 2026).",
+    "No outstanding payment balances are inferred from Credit Days."
+  ]
+}

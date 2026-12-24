@@ -1,0 +1,11 @@
+{
+  "name": "BeatIQ — Field Sales Intelligence",
+  "short_name": "BeatIQ",
+  "description": "Right Outlet. Right Conversation. Reliable Evidence.",
+  "start_url": "/bdm",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f172a",
+  "orientation": "portrait-primary",
+  "icons": []
+}
