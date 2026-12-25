@@ -73,7 +73,10 @@ export async function syncSingleDraft(draft: OfflineVisitDraft): Promise<SyncOut
       };
     }
 
-    const message = json?.error?.message ?? `Submission failed (HTTP ${res.status}).`;
+    const message =
+      res.status === 401
+        ? "Session expired — sign in again to safely sync this draft."
+        : (json?.error?.message ?? `Submission failed (HTTP ${res.status}).`);
     // Permanent client/validation/conflict errors should NOT retry indefinitely
     const permanent = res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429;
     if (permanent) {

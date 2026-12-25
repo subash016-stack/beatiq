@@ -3,8 +3,8 @@ import { z } from "zod";
 import { EVIDENCE_CONFIG, REASON_CATEGORIES } from "@/config/business-rules";
 import { AppError, jsonError, jsonOk } from "@/lib/api-response";
 import { createRequestId, logEvent } from "@/lib/logger";
-import { getServerSession } from "@/infrastructure/auth/session";
-import { finalizeVisitIdempotent } from "@/infrastructure/database/local-repository";
+import { resolveServerSession } from "@/infrastructure/auth/resolve-session";
+import { getRepository } from "@/infrastructure/database/factory";
 
 const checklistResponseSchema = z.object({
   questionId: z.string().min(1),
@@ -64,7 +64,7 @@ export async function POST(
   const requestId = createRequestId();
   const startedAt = Date.now();
   try {
-    const session = await getServerSession();
+    const session = await resolveServerSession();
     if (!session) throw new AppError("UNAUTHORIZED", "Authentication required.", 401);
 
     const { id } = await context.params;
@@ -74,7 +74,7 @@ export async function POST(
     }
 
     const parsed = finalizeSchema.parse(await req.json());
-    const result = finalizeVisitIdempotent(session, {
+    const result = await getRepository().finalizeVisitIdempotent(session, {
       visitId: uuidParsed.data,
       ...parsed,
     });

@@ -1,10 +1,10 @@
 import { redirect } from "next/navigation";
-import { getServerSession } from "@/infrastructure/auth/session";
+import { resolveServerSession } from "@/infrastructure/auth/resolve-session";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, MapPin, ShieldCheck, WifiOff } from "lucide-react";
 
 export default async function HomePage() {
-  const session = await getServerSession();
+  const session = await resolveServerSession();
   if (session?.role === "MANAGER") redirect("/manager");
   if (session?.role === "BDM") redirect("/bdm");
 

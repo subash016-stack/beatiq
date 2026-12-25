@@ -26,8 +26,10 @@ From programmatic analysis of the supplied CSVs (`docs/DATA-QUALITY.md`):
 
 ### P0 — Complete End-to-End Workflow
 - Programmatic CSV profiling & idempotent ingestion (`npm run data:analyze`, `npm run data:import`).
-- Normalized PostgreSQL schema, constraints, RLS policies, and private storage bucket (`supabase/migrations/0001_initial_schema.sql` + `supabase/seed.sql`).
-- Territory-scoped RBAC authentication (HMAC-SHA256 signed `HttpOnly` cookie + `scrypt` password verification).
+- Normalized PostgreSQL schema, constraints, RLS policies, private `visit-evidence` bucket, and atomic idempotent RPCs (`supabase/migrations/0001_initial_schema.sql`, `0002_production_hardening.sql`, `supabase/seed.sql`).
+- Typed repository layer (`BeatIqRepository` → `LocalRepository` / `SupabaseRepository` / `RepositoryFactory`) selected strictly via `BEATIQ_DATA_MODE=local|supabase` with fail-fast env validation and zero silent fallback to local storage.
+- Server-side image magic-byte validation (JPEG/PNG/WebP), authoritative SHA-256 hashing, stable private bucket paths (`{bdmCode}/{visitId}/storefront.{ext}`), no overwrite policy, and short-lived signed URLs (`300s`).
+- Dual-mode auth: Supabase Auth + DB `profiles` mapping in `supabase` mode (public signups without a `profiles` row get zero access); HMAC-signed `HttpOnly` cookie + `scrypt` verification in `local` mode (refuses insecure default secrets in production).
 - Deterministic explainable Priority Engine (`0.30` Decline, `0.25` Inactivity, `0.20` Visit Overdue, `0.15` Value, `0.10` Follow-up) with weight redistribution.
 - Pre-Visit Intelligence Card unifying outlets, monthly billing chart (`BILLED` vs `CONFIRMED_ZERO` vs `MISSING_RECORD`), legacy visits, follow-ups, and shared-wall warnings.
 - Context-aware conversation checklists hard-capped at **≤5 items** on both client and server.
@@ -40,8 +42,8 @@ From programmatic analysis of the supplied CSVs (`docs/DATA-QUALITY.md`):
 - Exact duplicate photograph detection via SHA-256 hashes (flagged for review — never auto-accused as fraud).
 - Follow-up commitment lifecycle (`OPEN → COMPLETED/CANCELLED`) auto-created from visits.
 - Bilingual **English / தமிழ் (Tamil)** essential BDM UI and checklist prompts.
-- Weekly Beat Planner.
-- Service worker app-shell caching (`public/sw.js`) and PWA manifest (`public/manifest.json`).
+- Weekly Beat Planner with add/remove, **up/down reorder controls**, and **optional priority override reasons**.
+- Service worker app-shell caching (`public/sw.js`), PWA manifest (`public/manifest.json`), and **192×192 / 512×512 PNG icons** (`public/icons/`).
 
 ### P2 — Deliberately Deferred
 - Tamil-English OCR (`Tesseract.js`) — decorative signage and lighting make it unreliable inside an 8-hour MVP.
@@ -106,11 +108,11 @@ npm run data:import
 
 ## Known Limitations & Honest Notes
 
-1. **Local vs Hosted Supabase Mode**: The running MVP uses a file-backed repository (`local-repository.ts` + `.beatiq-data/runtime-state.json`) hydrated from the real imported CSVs so evaluators need zero external credentials. Full PostgreSQL DDL, RLS policies, and `supabase/seed.sql` are ready for hosted Supabase deployment once credentials are supplied.
+1. **Local vs Hosted Supabase Mode**: `LocalRepository` supports immediate zero-credential evaluation. `SupabaseRepository` (`BEATIQ_DATA_MODE=supabase`), migrations `0001` & `0002`, atomic Postgres RPCs, and `scripts/create-demo-users.ts --provision` are **implemented and typechecked**, but **hosted Supabase integration tests have not yet been executed** because no Supabase project credentials are configured here.
 2. **Browser Evidence Limits**: Browser GPS and uploaded photos cannot mathematically prove physical presence or prevent all client-level spoofing. Signals are intentionally labeled as heuristic indicators for human review.
-3. **`bdms.csv` Absent**: Only `outlets.csv`, `billing-monthly.csv`, and `visit-log.csv` were uploaded.
+3. **`bdms.csv` Absent**: Only `outlets.csv`, `billing-monthly.csv`, and `visit-log.csv` were supplied in the workspace. Supplying the original `bdms.csv` in `data/raw/bdms.csv` enables authoritative BDM master ingestion.
 4. **Public Repository Notice**: Review Intersect policy before publishing raw supplied CSV files (`data/raw/`) in a public repository.
-5. **Live HTTPS Deployment**: Not yet deployed — requires Vercel + Supabase account credentials to publish a public HTTPS URL.
+5. **Live HTTPS Deployment**: Requires Vercel + Supabase account credentials to publish a public HTTPS URL.
 
 ---
 

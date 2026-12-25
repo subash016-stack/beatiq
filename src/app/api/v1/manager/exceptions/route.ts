@@ -1,19 +1,19 @@
 import { NextRequest } from "next/server";
 import { AppError, jsonError, jsonOk } from "@/lib/api-response";
 import { createRequestId } from "@/lib/logger";
-import { getServerSession } from "@/infrastructure/auth/session";
-import { listVisits } from "@/infrastructure/database/local-repository";
+import { resolveServerSession } from "@/infrastructure/auth/resolve-session";
+import { getRepository } from "@/infrastructure/database/factory";
 
 export async function GET(req: NextRequest) {
   const requestId = createRequestId();
   try {
-    const session = await getServerSession();
+    const session = await resolveServerSession();
     if (!session) throw new AppError("UNAUTHORIZED", "Authentication required.", 401);
     if (session.role !== "MANAGER") {
       throw new AppError("FORBIDDEN_ROLE", "Manager access required.", 403);
     }
     const status = req.nextUrl.searchParams.get("status") ?? undefined;
-    const all = listVisits(session, status ? { status } : undefined);
+    const all = await getRepository().listVisits(session, status ? { status } : undefined);
     const items = status
       ? all
       : all.sort((a, b) => {

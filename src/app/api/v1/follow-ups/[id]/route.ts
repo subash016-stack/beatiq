@@ -2,8 +2,8 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { AppError, jsonError, jsonOk } from "@/lib/api-response";
 import { createRequestId } from "@/lib/logger";
-import { getServerSession } from "@/infrastructure/auth/session";
-import { updateFollowUp } from "@/infrastructure/database/local-repository";
+import { resolveServerSession } from "@/infrastructure/auth/resolve-session";
+import { getRepository } from "@/infrastructure/database/factory";
 
 const patchSchema = z.object({
   status: z.enum(["OPEN", "IN_PROGRESS", "COMPLETED", "CANCELLED"]),
@@ -16,11 +16,11 @@ export async function PATCH(
 ) {
   const requestId = createRequestId();
   try {
-    const session = await getServerSession();
+    const session = await resolveServerSession();
     if (!session) throw new AppError("UNAUTHORIZED", "Authentication required.", 401);
     const { id } = await context.params;
     const parsed = patchSchema.parse(await req.json());
-    const updated = updateFollowUp(session, id, parsed);
+    const updated = await getRepository().updateFollowUp(session, id, parsed);
     return jsonOk(updated, { requestId });
   } catch (err) {
     return jsonError(err, requestId, "follow_ups.patch");

@@ -1,8 +1,14 @@
 import { NextRequest } from "next/server";
+import { isSupabaseMode } from "@/config/env";
 import { jsonOk } from "@/lib/api-response";
 import { SESSION_COOKIE_NAME } from "@/infrastructure/auth/session";
+import { createUserSupabaseClient } from "@/infrastructure/auth/supabase-client";
 
 export async function POST(req: NextRequest) {
+  if (isSupabaseMode()) {
+    const supabase = await createUserSupabaseClient();
+    await supabase.auth.signOut().catch(() => undefined);
+  }
   const isHttps =
     req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() === "https" ||
     req.nextUrl.protocol === "https:";

@@ -1,7 +1,7 @@
 import { jsonOk } from "@/lib/api-response";
-import { getServerSession } from "@/infrastructure/auth/session";
+import { resolveServerSession } from "@/infrastructure/auth/resolve-session";
 
 export async function GET() {
-  const session = await getServerSession();
+  const session = await resolveServerSession();
   return jsonOk({ user: session });
 }

@@ -4,9 +4,13 @@
 - **Decision**: Implement a single Next.js App Router application with explicit domain modules under `src/modules/`.
 - **Why**: Eight-hour MVP budget, small initial scale (820 outlets, 12 BDMs), zero distributed-tracing/network overhead, and clean upgrade path by extracting modules if ever warranted.
 
-## ADR-002: Relational PostgreSQL Schema + Local JSON Runtime Mode
-- **Decision**: Maintain full normalized PostgreSQL migrations, constraints, RLS policies, and private storage bucket config in `supabase/migrations/0001_initial_schema.sql` plus `supabase/seed.sql`. Simultaneously provide a zero-credential file-backed repository (`local-repository.ts`) reading the real imported CSV dataset (`data/processed/dataset.json`).
-- **Why**: Evaluators can clone and run the complete working application immediately without paid external accounts, while production deployment targets hosted Supabase PostgreSQL + Auth + Storage.
+## ADR-002: Typed Repository Pattern (`BEATIQ_DATA_MODE=local | supabase`)
+- **Decision**: Define a typed `BeatIqRepository` interface (`src/infrastructure/database/repository.ts`) implemented by `LocalRepository` (local dataset JSON runtime store) and `SupabaseRepository` (PostgreSQL + RLS + atomic RPCs + private Storage), selected strictly by `RepositoryFactory` (`factory.ts`) via `BEATIQ_DATA_MODE`. No API route imports `local-repository.ts` directly, and `supabase` mode never silently falls back to local storage.
+- **Why**: Evaluators can run immediately without credentials in `local` mode, while hosted production uses durable PostgreSQL, Supabase Auth, RLS, and private Storage.
+
+## ADR-008: Server-Side Image Magic-Byte Validation & Atomic RPC Finalization
+- **Decision**: Validate uploaded evidence images on the server using actual file magic bytes (JPEG/PNG/WebP), enforce byte limits, compute authoritative SHA-256 hashes server-side, stage uploads to private path `{bdmCode}/{visitId}/storefront.{ext}` (no overwrites), and finalize `visits` + `visit_evidence` + `visit_responses` + optional `follow_ups` + `audit_events` inside a single PostgreSQL RPC transaction (`0002_production_hardening.sql`).
+- **Why**: Object storage and PostgreSQL cannot share one atomic transaction; staged uploads with `upsert: false` + atomic DB RPC prevent partial records and duplicate visits during concurrent retries. Orphaned storage objects from failed finalizations can be cleaned periodically by matching bucket paths against `visit_evidence.storage_path`.
 
 ## ADR-003: Object Storage for Evidence Photos (No Binary Blobs in Postgres)
 - **Decision**: Store storefront evidence photos outside relational tables (`visit-evidence/{bdmCode}/{visitId}/storefront.jpg` in private Supabase Storage for production; compressed data URLs only in local eval runtime).

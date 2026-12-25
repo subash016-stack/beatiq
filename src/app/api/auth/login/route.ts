@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
+import { isSupabaseMode } from "@/config/env";
 import { AppError, jsonError, jsonOk } from "@/lib/api-response";
 import { createRequestId, logEvent } from "@/lib/logger";
 import {
@@ -7,7 +8,11 @@ import {
   SESSION_COOKIE_NAME,
   verifyDemoCredentials,
 } from "@/infrastructure/auth/session";
-import { getAllTerritoryIds } from "@/infrastructure/database/local-repository";
+import {
+  createUserSupabaseClient,
+  getSupabaseServerSession,
+} from "@/infrastructure/auth/supabase-client";
+import { getRepository } from "@/infrastructure/database/factory";
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -17,13 +22,37 @@ const loginSchema = z.object({
 export async function POST(req: NextRequest) {
   const requestId = createRequestId();
   try {
-    const body = await req.json();
-    const parsed = loginSchema.parse(body);
-    const session = verifyDemoCredentials(
-      parsed.email,
-      parsed.password,
-      getAllTerritoryIds()
-    );
+    const parsed = loginSchema.parse(await req.json());
+
+    if (isSupabaseMode()) {
+      const supabase = await createUserSupabaseClient();
+      const { error } = await supabase.auth.signInWithPassword({
+        email: parsed.email,
+        password: parsed.password,
+      });
+      if (error) {
+        throw new AppError("INVALID_CREDENTIALS", "Invalid email or password.", 401);
+      }
+      const session = await getSupabaseServerSession();
+      if (!session) {
+        await supabase.auth.signOut().catch(() => undefined);
+        throw new AppError(
+          "ACCESS_NOT_PROVISIONED",
+          "Account is authenticated but has no BeatIQ profile assigned.",
+          403
+        );
+      }
+      logEvent("info", "auth.supabase_login_success", {
+        requestId,
+        userId: session.userId,
+        role: session.role,
+        bdmCode: session.bdmCode,
+      });
+      return jsonOk({ user: session }, { requestId });
+    }
+
+    const territoryIds = await getRepository().getAllTerritoryIds();
+    const session = verifyDemoCredentials(parsed.email, parsed.password, territoryIds);
     if (!session) {
       throw new AppError("INVALID_CREDENTIALS", "Invalid email or password.", 401);
     }

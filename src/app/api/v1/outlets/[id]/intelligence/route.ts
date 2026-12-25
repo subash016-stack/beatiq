@@ -1,8 +1,8 @@
 import { NextRequest } from "next/server";
 import { AppError, jsonError, jsonOk } from "@/lib/api-response";
 import { createRequestId } from "@/lib/logger";
-import { getServerSession } from "@/infrastructure/auth/session";
-import { getOutletIntelligence } from "@/infrastructure/database/local-repository";
+import { resolveServerSession } from "@/infrastructure/auth/resolve-session";
+import { getRepository } from "@/infrastructure/database/factory";
 
 export async function GET(
   _req: NextRequest,
@@ -10,10 +10,10 @@ export async function GET(
 ) {
   const requestId = createRequestId();
   try {
-    const session = await getServerSession();
+    const session = await resolveServerSession();
     if (!session) throw new AppError("UNAUTHORIZED", "Authentication required.", 401);
     const { id } = await context.params;
-    const data = getOutletIntelligence(session, id);
+    const data = await getRepository().getOutletIntelligence(session, id);
     return jsonOk(data, { requestId });
   } catch (err) {
     return jsonError(err, requestId, "outlets.intelligence");

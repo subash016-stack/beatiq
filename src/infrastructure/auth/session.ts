@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { cookies } from "next/headers";
-import { getEnv } from "@/config/env";
+import { assertStrongSessionSecret, getEnv } from "@/config/env";
 import type { AuthSession, UserRole } from "@/types/domain";
 
 export const SESSION_COOKIE_NAME = "beatiq_session";
@@ -96,7 +96,9 @@ export const DEMO_ACCOUNTS: DemoAccountConfig[] = [
 ];
 
 function getSecret(): string {
-  return getEnv().BEATIQ_SESSION_SECRET;
+  const secret = getEnv().BEATIQ_SESSION_SECRET;
+  assertStrongSessionSecret(secret);
+  return secret;
 }
 
 function signPayload(payloadB64: string): string {

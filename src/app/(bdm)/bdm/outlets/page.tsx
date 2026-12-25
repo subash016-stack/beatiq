@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, CalendarPlus, Check, MapPinOff, Search } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, CalendarPlus, Check, MapPinOff, Search, Trash2 } from "lucide-react";
 import {
   Badge,
   Button,
@@ -39,6 +39,7 @@ export default function BdmOutletsPage() {
   const [trend, setTrend] = useState("");
   const [sortBy, setSortBy] = useState<"priority" | "billing" | "name">("priority");
   const [page, setPage] = useState(1);
+  const [overrideInput, setOverrideInput] = useState<Record<string, string>>({});
 
   const params = new URLSearchParams({
     sortBy,
@@ -70,11 +71,15 @@ export default function BdmOutletsPage() {
   });
 
   const savePlanMutation = useMutation({
-    mutationFn: async (nextCodes: string[]) => {
+    mutationFn: async (input: { outletCodes: string[]; overrideReasons?: Record<string, string> }) => {
       const res = await fetch("/api/v1/beat-plans", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ weekStartDate: weekStart, outletCodes: nextCodes }),
+        body: JSON.stringify({
+          weekStartDate: weekStart,
+          outletCodes: input.outletCodes,
+          overrideReasons: input.overrideReasons ?? beatPlanQuery.data?.overrideReasons ?? {},
+        }),
       });
       if (!res.ok) throw new Error("Could not save beat plan");
       return (await res.json()) as { data: BeatPlan };
@@ -84,12 +89,32 @@ export default function BdmOutletsPage() {
     },
   });
 
-  const plannedSet = new Set(beatPlanQuery.data?.outletCodes ?? []);
+  const plannedCodes = beatPlanQuery.data?.outletCodes ?? [];
+  const plannedSet = new Set(plannedCodes);
 
   function toggleInPlan(code: string) {
-    const current = [...plannedSet];
-    const next = plannedSet.has(code) ? current.filter((c) => c !== code) : [...current, code];
-    savePlanMutation.mutate(next);
+    const next = plannedSet.has(code)
+      ? plannedCodes.filter((c) => c !== code)
+      : [...plannedCodes, code];
+    savePlanMutation.mutate({ outletCodes: next });
+  }
+
+  function moveInPlan(index: number, delta: -1 | 1) {
+    const target = index + delta;
+    if (target < 0 || target >= plannedCodes.length) return;
+    const next = [...plannedCodes];
+    const tmp = next[index]!;
+    next[index] = next[target]!;
+    next[target] = tmp;
+    savePlanMutation.mutate({ outletCodes: next });
+  }
+
+  function saveOverrideReason(code: string) {
+    const reason = (overrideInput[code] ?? "").trim();
+    const nextReasons = { ...(beatPlanQuery.data?.overrideReasons ?? {}) };
+    if (reason) nextReasons[code] = reason;
+    else delete nextReasons[code];
+    savePlanMutation.mutate({ outletCodes: plannedCodes, overrideReasons: nextReasons });
   }
 
   const total = outletsQuery.data?.total ?? 0;
@@ -171,6 +196,72 @@ export default function BdmOutletsPage() {
           </div>
         </CardContent>
       </Card>
+
+      {user?.bdmId && plannedCodes.length > 0 && (
+        <Card className="border-blue-200 bg-blue-50/40">
+          <CardContent className="space-y-2 p-3.5">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xs font-semibold text-blue-950">
+                Weekly Beat Order ({plannedCodes.length})
+              </h2>
+              <span className="text-[11px] text-blue-800">Week of {weekStart}</span>
+            </div>
+            <div className="space-y-1.5">
+              {plannedCodes.map((code, idx) => (
+                <div
+                  key={code}
+                  className="flex flex-wrap items-center gap-2 rounded-lg border border-blue-100 bg-white p-2 text-xs"
+                >
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-900 text-[10px] font-bold text-white">
+                    {idx + 1}
+                  </span>
+                  <Link href={`/bdm/outlets/${code}`} className="font-mono font-semibold text-slate-900 hover:text-blue-700">
+                    {code}
+                  </Link>
+                  <Input
+                    placeholder="Optional override reason..."
+                    value={overrideInput[code] ?? beatPlanQuery.data?.overrideReasons?.[code] ?? ""}
+                    onChange={(e) =>
+                      setOverrideInput((prev) => ({ ...prev, [code]: e.target.value }))
+                    }
+                    onBlur={() => saveOverrideReason(code)}
+                    className="min-h-[32px] flex-1 py-1 text-[11px]"
+                  />
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => moveInPlan(idx, -1)}
+                      disabled={idx === 0 || savePlanMutation.isPending}
+                      className="rounded border border-slate-200 p-1 text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                      aria-label={`Move ${code} up`}
+                    >
+                      <ArrowUp className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => moveInPlan(idx, 1)}
+                      disabled={idx === plannedCodes.length - 1 || savePlanMutation.isPending}
+                      className="rounded border border-slate-200 p-1 text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                      aria-label={`Move ${code} down`}
+                    >
+                      <ArrowDown className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleInPlan(code)}
+                      disabled={savePlanMutation.isPending}
+                      className="rounded border border-slate-200 p-1 text-rose-600 hover:bg-rose-50"
+                      aria-label={`Remove ${code}`}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {outletsQuery.isLoading ? (
         <div className="space-y-2.5">
