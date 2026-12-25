@@ -10,6 +10,7 @@ import {
   reviewVisitException,
 } from "@/infrastructure/database/local-repository";
 import { verifyDemoCredentials } from "@/infrastructure/auth/session";
+import { buildDatasetFromRawCsv } from "@/modules/ingestion/pipeline";
 import type { AuthSession } from "@/types/domain";
 
 const RUNTIME_FILE = path.join(process.cwd(), ".beatiq-data", "runtime-state.json");
@@ -136,5 +137,31 @@ describe("repository integration (real Intersect dataset)", () => {
     expect(overview.kpis.totalOutlets).toBe(820);
     expect(overview.kpis.newlySubmittedVisits).toBe(2);
     expect(overview.kpis.legacyVisitsTotal).toBe(5904);
+  });
+
+  it("ingests authoritative bdms.csv master and flags cross-territory history without altering rows", () => {
+    const dataset = buildDatasetFromRawCsv();
+    expect(dataset.bdms).toHaveLength(12);
+    expect(dataset.bdms.every((b) => b.assignmentSource === "csv")).toBe(true);
+
+    const bdm004 = dataset.bdms.find((b) => b.externalBdmCode === "BDM004");
+    expect(bdm004?.territoryName).toBe("Tiruppur");
+    expect(bdm004?.rawTerritory).toBe("Tirupur");
+    expect(bdm004?.rawPhone).toBe("0");
+    expect(bdm004?.phoneInvalid).toBe(true);
+
+    const bdm005 = dataset.bdms.find((b) => b.externalBdmCode === "BDM005");
+    expect(bdm005?.phone).toBeNull();
+    expect(bdm005?.rawPhone).toBe("");
+
+    const bdm009 = dataset.bdms.find((b) => b.externalBdmCode === "BDM009");
+    expect(bdm009?.territoryName).toBe("Tiruchirappalli");
+    expect(bdm009?.rawTerritory).toBe("Trichy");
+
+    expect(dataset.dataQuality.bdms?.source).toBe("csv");
+    expect(dataset.dataQuality.bdms?.unmatchedVisitBdmCodes).toEqual([]);
+    expect(dataset.dataQuality.bdms?.crossTerritoryVisitsCount).toBe(286);
+    expect(dataset.dataQuality.bdms?.outletsWithCrossTerritoryVisits).toBe(46);
+    expect(dataset.legacyVisits).toHaveLength(5904);
   });
 });

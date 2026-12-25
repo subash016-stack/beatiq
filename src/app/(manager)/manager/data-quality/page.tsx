@@ -58,14 +58,43 @@ export default function ManagerDataQualityPage() {
               <div className="mt-1 text-slate-600">
                 {f.present ? `${f.rowCount} rows` : "Not supplied"}
               </div>
-              {f.note && <div className="mt-1 text-[11px] text-amber-800">{f.note}</div>}
+              {f.note && (
+                <div className={`mt-1 text-[11px] ${f.present ? "text-slate-600" : "text-amber-800"}`}>
+                  {f.note}
+                </div>
+              )}
             </div>
           ))}
         </CardContent>
       </Card>
 
       {/* Quality Counters */}
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-4">
+        {dq.bdms && (
+          <Card>
+            <CardHeader>
+              <h2 className="text-sm font-semibold text-slate-900">bdms.csv</h2>
+            </CardHeader>
+            <CardContent className="space-y-1.5 text-xs text-slate-700">
+              <Row label="Source" value={dq.bdms.source === "csv" ? "Authoritative CSV" : "Derived fallback"} />
+              <Row label="Total / Unique Codes" value={`${dq.bdms.total} / ${dq.bdms.uniqueCodes}`} />
+              <Row label="Missing Phones" value={dq.bdms.missingPhone} warn={dq.bdms.missingPhone > 0} />
+              <Row label="Invalid Phones" value={dq.bdms.invalidPhone} warn={dq.bdms.invalidPhone > 0} />
+              <Row label="Missing Joined Date" value={dq.bdms.missingJoinedDate} warn={dq.bdms.missingJoinedDate > 0} />
+              <Row label="Territory Aliases" value={dq.bdms.normalizedAliases.length} />
+              <Row
+                label="Cross-Territory Visits"
+                value={`${dq.bdms.crossTerritoryVisitsCount} (${dq.bdms.outletsWithCrossTerritoryVisits} outlets)`}
+                warn={dq.bdms.crossTerritoryVisitsCount > 0}
+              />
+              <Row
+                label="Unmatched Visit BDMs"
+                value={dq.bdms.unmatchedVisitBdmCodes.length}
+                warn={dq.bdms.unmatchedVisitBdmCodes.length > 0}
+              />
+            </CardContent>
+          </Card>
+        )}
         <Card>
           <CardHeader>
             <h2 className="text-sm font-semibold text-slate-900">outlets.csv</h2>

@@ -1,6 +1,6 @@
 # BeatIQ Data Quality Report
 
-> Generated programmatically from the supplied Intersect CSV files on `2026-12-24T18:25:16.664Z`.
+> Generated programmatically from the supplied Intersect CSV files on `2026-12-25T15:53:24.718Z`.
 
 ## 1. Source Files
 
@@ -9,9 +9,19 @@
 | `outlets.csv` | Yes | 820 | — |
 | `billing-monthly.csv` | Yes | 2,142 | — |
 | `visit-log.csv` | Yes | 5,904 | — |
-| `bdms.csv` | No | 0 | Not supplied in upload. 12 BDMs (BDM001–BDM012) derived deterministically from visit-log.csv. |
+| `bdms.csv` | Yes | 12 | Authoritative BDM master (12 BDMs; normalized Tirupur → Tiruppur, Trichy → Tiruchirappalli). |
 
-## 2. Outlets (`outlets.csv`)
+## 2. BDM Master (`bdms.csv`)
+
+- Source: **Authoritative `bdms.csv`**
+- Total BDMs: **12** (unique codes: **12**)
+- Missing phone: **1**; invalid phone: **1**
+- Missing joined date: **0**
+- Normalized territory aliases: **Tirupur → Tiruppur, Trichy → Tiruchirappalli**
+- Historical cross-territory visits flagged (raw rows preserved): **286** across **46** outlets
+- Unmatched BDM codes in `visit-log.csv`: **0**
+
+## 3. Outlets (`outlets.csv`)
 
 - Total rows: **820** (unique codes: **820**)
 - Missing outlet name: **9** (fallback to outlet code)
@@ -50,7 +60,7 @@
 | Tiruppur | 55 |
 | Thanjavur | 51 |
 
-## 3. Monthly Billing (`billing-monthly.csv`)
+## 4. Monthly Billing (`billing-monthly.csv`)
 
 - Total rows: **2142**
 - Unique outlets with >=1 billing row: **492**
@@ -71,7 +81,7 @@
 | 2026-06 | 282 | 3,540 | ₹31,15,11,000 |
 | 2026-07 | 279 | 3,696 | ₹33,27,43,000 |
 
-## 4. Historical Visit Log (`visit-log.csv`)
+## 5. Historical Visit Log (`visit-log.csv`)
 
 > All historical imported visits are tagged `legacy_unverified` and stored separately from newly captured BeatIQ visits.
 
@@ -90,7 +100,7 @@
 - Duplicate BDM + Date + Check-in timestamps: **15**
 - Outlets visited by >1 BDM (territory overlap): **46**
 
-## 5. Recommended Real Demo Outlets
+## 6. Recommended Real Demo Outlets
 
 | Scenario | Outlet | Town | Type | Why Chosen |
 | --- | --- | --- | --- | --- |
@@ -99,9 +109,9 @@
 | Missing Master Coordinates | `OA0043` Jeyam Electronics | Vellore | General Trade | Marked Dormant yet billed ₹25.16L in Jul 2026! Missing GPS demonstrates graceful fallback & location proposal. |
 | Shared Wall / Duplicate Coords | `OA0007` Modern Communications | Tirunelveli | Mobile Specialist | Shares exact GPS (8.739713, 77.734022) with OA0806 — illustrates why GPS-only verification is insufficient. |
 
-## 6. Documented Limitations & Assumptions
+## 7. Documented Limitations & Assumptions
 
-- bdms.csv was not uploaded; BDM territories are inferred from majority outlet visits in visit-log.csv.
+- All 12 BDMs loaded authoritatively from bdms.csv (1 missing phone, 1 invalid phone; territory aliases normalized: Tirupur → Tiruppur, Trichy → Tiruchirappalli). 286 historical visit(s) across 46 outlet(s) involve a BDM outside the outlet's master territory and are flagged without altering raw history.
 - 41 explicit zero-billing rows are preserved separately from 328 outlets with no billing rows (unknown/inactive).
 - 1,508 visit dates in DD/MM/YYYY format have distinct day and month both <= 12; DD/MM/YYYY is confirmed by dataset max values (day <= 31, month <= 7).
 - Legacy visits with off-hours timestamps (31 rows) or short duration are flagged as anomalies for review, NOT accused as fraud.

@@ -30,10 +30,10 @@ const sqlLines: string[] = [
     )
   ),
   "",
-  ...dataset.bdms.map(
-    (b) =>
-      `insert into bdms (external_bdm_code, name, territory_id, assignment_source) select '${esc(b.externalBdmCode)}', '${esc(b.name)}', id, '${b.assignmentSource}' from territories where normalized_name = '${esc(b.territoryId.replace(/^terr-/, ""))}' on conflict (external_bdm_code) do update set name = excluded.name;`
-  ),
+  ...dataset.bdms.map((b) => {
+    const sqlStr = (val: string | null | undefined) => (val ? `'${esc(val)}'` : "null");
+    return `insert into bdms (external_bdm_code, name, territory_id, raw_territory, phone, raw_phone, joined_date, assignment_source) select '${esc(b.externalBdmCode)}', '${esc(b.name)}', id, ${sqlStr(b.rawTerritory ?? b.territoryName)}, ${sqlStr(b.phone)}, ${sqlStr(b.rawPhone)}, ${sqlStr(b.joinedDate)}, '${b.assignmentSource}' from territories where normalized_name = '${esc(b.territoryId.replace(/^terr-/, ""))}' on conflict (external_bdm_code) do update set name = excluded.name, territory_id = excluded.territory_id, raw_territory = excluded.raw_territory, phone = excluded.phone, raw_phone = excluded.raw_phone, joined_date = excluded.joined_date, assignment_source = excluded.assignment_source;`;
+  }),
   "",
   `-- For full outlet (${dataset.outlets.length}), billing (${dataset.billing.length}), and legacy_visits (${dataset.legacyVisits.length}) import into Supabase,`,
   "-- run `npm run data:import` with SUPABASE_SERVICE_ROLE_KEY or import via batched script.",

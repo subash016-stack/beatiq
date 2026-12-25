@@ -64,12 +64,16 @@ export function buildDatasetFromRawCsv(rawDir = path.join(process.cwd(), "data",
   const parsedOutlets = parseCsv(outletsRaw);
   const parsedBilling = parseCsv(billingRaw);
   const parsedVisits = parseCsv(visitsRaw);
+  const parsedBdms = bdmsPresent ? parseCsv(fs.readFileSync(bdmsPath, "utf8")) : null;
 
   const sourceChecksums: Record<string, string> = {
     "outlets.csv": sha256File(outletsPath),
     "billing-monthly.csv": sha256File(billingPath),
     "visit-log.csv": sha256File(visitsPath),
   };
+  if (bdmsPresent) {
+    sourceChecksums["bdms.csv"] = sha256File(bdmsPath);
+  }
 
   // Territories
   const territoryMap = new Map<string, Territory>();
@@ -113,7 +117,7 @@ export function buildDatasetFromRawCsv(rawDir = path.join(process.cwd(), "data",
     }
   }
 
-  // Derive BDMs & outlet primary BDM from visit-log.csv (bdms.csv was not uploaded)
+  // Collect visit-log BDM activity for reconciliation (and fallback derivation when bdms.csv is absent)
   const bdmNameByCode = new Map<string, string>();
   const bdmTownCounts = new Map<string, Map<string, number>>();
   const outletBdmCounts = new Map<string, Map<string, number>>();
@@ -137,33 +141,88 @@ export function buildDatasetFromRawCsv(rawDir = path.join(process.cwd(), "data",
     }
   }
 
-  const bdms: BdmRecord[] = [...bdmNameByCode.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([code, name]) => {
-      const townCounts = bdmTownCounts.get(code);
-      let topTerritoryId = "terr-unknown";
-      let topCount = -1;
-      if (townCounts) {
-        for (const [tid, cnt] of townCounts.entries()) {
-          if (cnt > topCount) {
-            topCount = cnt;
-            topTerritoryId = tid;
-          }
-        }
+  let bdms: BdmRecord[] = [];
+  let bdmMissingPhone = 0;
+  let bdmInvalidPhone = 0;
+  let bdmMissingJoined = 0;
+  let bdmRawTerritoryVariants = 0;
+  const bdmNormalizedAliases: string[] = [];
+
+  if (parsedBdms && parsedBdms.rows.length > 0) {
+    // Authoritative BDM master from bdms.csv
+    const seenBdmCodes = new Set<string>();
+    const rawTerrSet = new Set<string>();
+    for (const r of parsedBdms.rows) {
+      const code = (r["BDM Code"] ?? "").trim();
+      if (!code || seenBdmCodes.has(code)) continue;
+      seenBdmCodes.add(code);
+
+      const rawTerritory = (r["Territory"] ?? "").trim();
+      if (rawTerritory) rawTerrSet.add(rawTerritory);
+      const terr = ensureTerritory(rawTerritory);
+      if (rawTerritory && rawTerritory.toLowerCase() !== terr.name.toLowerCase()) {
+        bdmNormalizedAliases.push(`${rawTerritory} → ${terr.name}`);
       }
-      const terr = [...territoryMap.values()].find((t) => t.id === topTerritoryId);
-      return {
+
+      const rawPhone = (r["Phone"] ?? "").trim();
+      const phoneRes = normalizePhone(rawPhone);
+      if (!rawPhone) bdmMissingPhone += 1;
+      else if (phoneRes.invalid) bdmInvalidPhone += 1;
+
+      const rawJoined = (r["Joined"] ?? "").trim();
+      const joinedRes = normalizeDate(rawJoined);
+      if (!joinedRes.isoDate) bdmMissingJoined += 1;
+
+      bdms.push({
         id: `bdm-${code.toLowerCase()}`,
         externalBdmCode: code,
-        name,
-        territoryId: topTerritoryId,
-        territoryName: terr?.name ?? "Unknown",
-        assignmentSource: "derived_from_visit_log",
-      };
-    });
+        name: cleanWhitespace(r["Name"] ?? code) || code,
+        territoryId: terr.id,
+        territoryName: terr.name,
+        rawTerritory,
+        phone: phoneRes.phone,
+        rawPhone,
+        phoneInvalid: phoneRes.invalid,
+        joinedDate: joinedRes.isoDate,
+        rawJoined,
+        assignmentSource: "csv",
+      });
+    }
+    bdms.sort((a, b) => a.externalBdmCode.localeCompare(b.externalBdmCode));
+    bdmRawTerritoryVariants = rawTerrSet.size;
+  } else {
+    // Fallback when bdms.csv is unavailable
+    bdms = [...bdmNameByCode.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([code, name]) => {
+        const townCounts = bdmTownCounts.get(code);
+        let topTerritoryId = "terr-unknown";
+        let topCount = -1;
+        if (townCounts) {
+          for (const [tid, cnt] of townCounts.entries()) {
+            if (cnt > topCount) {
+              topCount = cnt;
+              topTerritoryId = tid;
+            }
+          }
+        }
+        const terr = [...territoryMap.values()].find((t) => t.id === topTerritoryId);
+        return {
+          id: `bdm-${code.toLowerCase()}`,
+          externalBdmCode: code,
+          name,
+          territoryId: topTerritoryId,
+          territoryName: terr?.name ?? "Unknown",
+          assignmentSource: "derived_from_visit_log" as const,
+        };
+      });
+  }
 
   const bdmByCode = new Map(bdms.map((b) => [b.externalBdmCode, b]));
   const bdmByTerritory = new Map(bdms.map((b) => [b.territoryId, b]));
+  const unmatchedVisitBdmCodes = [...bdmNameByCode.keys()]
+    .filter((code) => !bdmByCode.has(code))
+    .sort();
 
   // Normalize Outlets
   let missingName = 0;
@@ -230,6 +289,12 @@ export function buildDatasetFromRawCsv(rawDir = path.join(process.cwd(), "data",
       if (terrDefaultBdm) {
         assignedBdm = terrDefaultBdm;
         assignmentSource = "territory_default";
+        for (const visitorCode of obCounts.keys()) {
+          if (visitorCode !== terrDefaultBdm.externalBdmCode) {
+            territoryMismatchFlag = true;
+            break;
+          }
+        }
       } else if (topVisitor) {
         assignedBdm = topVisitor;
         assignmentSource = "derived_from_visit_log";
@@ -336,6 +401,8 @@ export function buildDatasetFromRawCsv(rawDir = path.join(process.cwd(), "data",
   let ambiguousDatesAssumingDmy = 0;
   let anomalousCheckInHoursCount = 0;
   let onTheHourCheckIns = 0;
+  let crossTerritoryVisitsCount = 0;
+  const outletByCode = new Map(outlets.map((o) => [o.externalOutletCode, o]));
   const visitDateFormats: Record<string, number> = {};
   const bdmDateTimeCount = new Map<string, number>();
 
@@ -395,11 +462,20 @@ export function buildDatasetFromRawCsv(rawDir = path.join(process.cwd(), "data",
       anomalies.push("ambiguous_date_assumed_dmy");
     }
 
+    const outletMaster = outletByCode.get(outletCode);
+    const crossTerritoryVisit = Boolean(
+      outletMaster?.assignedBdmCode && bdmCode && bdmCode !== outletMaster.assignedBdmCode
+    );
+    if (crossTerritoryVisit) {
+      crossTerritoryVisitsCount += 1;
+      anomalies.push("cross_territory_visit");
+    }
+
     legacyVisits.push({
       id: `lvis-${extId.toLowerCase()}`,
       externalVisitId: extId,
       bdmCode,
-      bdmName: cleanWhitespace(r["BDM Name"] ?? bdmCode),
+      bdmName: cleanWhitespace(r["BDM Name"] ?? bdmByCode.get(bdmCode)?.name ?? bdmCode),
       outletCode,
       outletName: outletNameRaw || null,
       visitDate: dateRes.isoDate,
@@ -411,6 +487,7 @@ export function buildDatasetFromRawCsv(rawDir = path.join(process.cwd(), "data",
       rawPurpose,
       remarks: remarksRaw || null,
       sourceType: "legacy_unverified",
+      crossTerritoryVisit,
       anomalies,
     });
   }
@@ -420,6 +497,9 @@ export function buildDatasetFromRawCsv(rawDir = path.join(process.cwd(), "data",
   const visitedOutletsSet = new Set(legacyVisits.map((v) => v.outletCode));
   const duplicateBdmDateTimeCount = [...bdmDateTimeCount.values()].filter((c) => c > 1).length;
   const outletsVisitedByMultipleBdms = [...outletBdmCounts.values()].filter((s) => s.size > 1).length;
+  const outletsWithCrossTerritoryVisits = outlets.filter((o) => o.territoryMismatchFlag).length;
+  const bdmSource: "csv" | "derived_from_visit_log" =
+    parsedBdms && parsedBdms.rows.length > 0 ? "csv" : "derived_from_visit_log";
 
   const dataQuality: DataQualitySummary = {
     generatedAt: new Date().toISOString(),
@@ -430,12 +510,25 @@ export function buildDatasetFromRawCsv(rawDir = path.join(process.cwd(), "data",
       {
         name: "bdms.csv",
         present: bdmsPresent,
-        rowCount: bdmsPresent ? 0 : 0,
+        rowCount: parsedBdms?.rows.length ?? 0,
         note: bdmsPresent
-          ? undefined
+          ? `Authoritative BDM master (${bdms.length} BDMs${bdmNormalizedAliases.length > 0 ? `; normalized ${bdmNormalizedAliases.join(", ")}` : ""}).`
           : "Not supplied in upload. 12 BDMs (BDM001–BDM012) derived deterministically from visit-log.csv.",
       },
     ],
+    bdms: {
+      total: bdms.length,
+      uniqueCodes: new Set(bdms.map((b) => b.externalBdmCode)).size,
+      source: bdmSource,
+      missingPhone: bdmMissingPhone,
+      invalidPhone: bdmInvalidPhone,
+      missingJoinedDate: bdmMissingJoined,
+      rawTerritoryVariants: bdmRawTerritoryVariants,
+      normalizedAliases: bdmNormalizedAliases,
+      crossTerritoryVisitsCount,
+      outletsWithCrossTerritoryVisits,
+      unmatchedVisitBdmCodes,
+    },
     outlets: {
       total: outlets.length,
       uniqueCodes: outletCodesSet.size,
@@ -526,7 +619,9 @@ export function buildDatasetFromRawCsv(rawDir = path.join(process.cwd(), "data",
       },
     ],
     limitations: [
-      "bdms.csv was not uploaded; BDM territories are inferred from majority outlet visits in visit-log.csv.",
+      bdmsPresent
+        ? `All ${bdms.length} BDMs loaded authoritatively from bdms.csv (${bdmMissingPhone} missing phone, ${bdmInvalidPhone} invalid phone${bdmNormalizedAliases.length > 0 ? `; territory aliases normalized: ${bdmNormalizedAliases.join(", ")}` : ""}). ${crossTerritoryVisitsCount} historical visit(s) across ${outletsWithCrossTerritoryVisits} outlet(s) involve a BDM outside the outlet's master territory and are flagged without altering raw history.`
+        : "bdms.csv was not uploaded; BDM territories are inferred from majority outlet visits in visit-log.csv.",
       "41 explicit zero-billing rows are preserved separately from 328 outlets with no billing rows (unknown/inactive).",
       `${ambiguousDatesAssumingDmy.toLocaleString("en-IN")} visit dates in DD/MM/YYYY format have distinct day and month both <= 12; DD/MM/YYYY is confirmed by dataset max values (day <= 31, month <= 7).`,
       "Legacy visits with off-hours timestamps (31 rows) or short duration are flagged as anomalies for review, NOT accused as fraud.",

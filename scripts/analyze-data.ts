@@ -16,7 +16,21 @@ function toMarkdown(q: ReturnType<typeof buildDatasetFromRawCsv>["dataQuality"])
       (f) => `| \`${f.name}\` | ${f.present ? "Yes" : "No"} | ${f.rowCount.toLocaleString("en-IN")} | ${f.note ?? "—"} |`
     ),
     "",
-    "## 2. Outlets (`outlets.csv`)",
+    "## 2. BDM Master (`bdms.csv`)",
+    "",
+    ...(q.bdms
+      ? [
+          `- Source: **${q.bdms.source === "csv" ? "Authoritative `bdms.csv`" : "Derived from `visit-log.csv`"}**`,
+          `- Total BDMs: **${q.bdms.total}** (unique codes: **${q.bdms.uniqueCodes}**)`,
+          `- Missing phone: **${q.bdms.missingPhone}**; invalid phone: **${q.bdms.invalidPhone}**`,
+          `- Missing joined date: **${q.bdms.missingJoinedDate}**`,
+          `- Normalized territory aliases: **${q.bdms.normalizedAliases.length > 0 ? q.bdms.normalizedAliases.join(", ") : "None"}**`,
+          `- Historical cross-territory visits flagged (raw rows preserved): **${q.bdms.crossTerritoryVisitsCount}** across **${q.bdms.outletsWithCrossTerritoryVisits}** outlets`,
+          `- Unmatched BDM codes in \`visit-log.csv\`: **${q.bdms.unmatchedVisitBdmCodes.length > 0 ? q.bdms.unmatchedVisitBdmCodes.join(", ") : "0"}**`,
+        ]
+      : ["- BDM master summary unavailable."]),
+    "",
+    "## 3. Outlets (`outlets.csv`)",
     "",
     `- Total rows: **${q.outlets.total}** (unique codes: **${q.outlets.uniqueCodes}**)`,
     `- Missing outlet name: **${q.outlets.missingName}** (fallback to outlet code)`,
@@ -43,7 +57,7 @@ function toMarkdown(q: ReturnType<typeof buildDatasetFromRawCsv>["dataQuality"])
       .sort((a, b) => b[1] - a[1])
       .map(([k, v]) => `| ${k} | ${v} |`),
     "",
-    "## 3. Monthly Billing (`billing-monthly.csv`)",
+    "## 4. Monthly Billing (`billing-monthly.csv`)",
     "",
     `- Total rows: **${q.billing.totalRows}**`,
     `- Unique outlets with >=1 billing row: **${q.billing.uniqueOutletsWithBilling}**`,
@@ -62,7 +76,7 @@ function toMarkdown(q: ReturnType<typeof buildDatasetFromRawCsv>["dataQuality"])
         `| ${m} | ${q.billing.monthlyActiveCounts[m] ?? 0} | ${(q.billing.monthlyUnits[m] ?? 0).toLocaleString("en-IN")} | ₹${(q.billing.monthlyTotalValue[m] ?? 0).toLocaleString("en-IN")} |`
     ),
     "",
-    "## 4. Historical Visit Log (`visit-log.csv`)",
+    "## 5. Historical Visit Log (`visit-log.csv`)",
     "",
     "> All historical imported visits are tagged `legacy_unverified` and stored separately from newly captured BeatIQ visits.",
     "",
@@ -81,7 +95,7 @@ function toMarkdown(q: ReturnType<typeof buildDatasetFromRawCsv>["dataQuality"])
     `- Duplicate BDM + Date + Check-in timestamps: **${q.visits.duplicateBdmDateTimeCount}**`,
     `- Outlets visited by >1 BDM (territory overlap): **${q.visits.outletsVisitedByMultipleBdms}**`,
     "",
-    "## 5. Recommended Real Demo Outlets",
+    "## 6. Recommended Real Demo Outlets",
     "",
     "| Scenario | Outlet | Town | Type | Why Chosen |",
     "| --- | --- | --- | --- | --- |",
@@ -89,7 +103,7 @@ function toMarkdown(q: ReturnType<typeof buildDatasetFromRawCsv>["dataQuality"])
       (d) => `| ${d.label} | \`${d.outletCode}\` ${d.outletName} | ${d.town} | ${d.type} | ${d.reason} |`
     ),
     "",
-    "## 6. Documented Limitations & Assumptions",
+    "## 7. Documented Limitations & Assumptions",
     "",
     ...q.limitations.map((l) => `- ${l}`),
     "",

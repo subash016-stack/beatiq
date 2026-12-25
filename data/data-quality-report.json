@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T18:25:16.664Z",
+  "generatedAt": "2026-12-25T15:53:24.718Z",
   "sourceFiles": [
     {
       "name": "outlets.csv",
@@ -18,11 +18,27 @@
     },
     {
       "name": "bdms.csv",
-      "present": false,
-      "rowCount": 0,
-      "note": "Not supplied in upload. 12 BDMs (BDM001–BDM012) derived deterministically from visit-log.csv."
+      "present": true,
+      "rowCount": 12,
+      "note": "Authoritative BDM master (12 BDMs; normalized Tirupur → Tiruppur, Trichy → Tiruchirappalli)."
     }
   ],
+  "bdms": {
+    "total": 12,
+    "uniqueCodes": 12,
+    "source": "csv",
+    "missingPhone": 1,
+    "invalidPhone": 1,
+    "missingJoinedDate": 0,
+    "rawTerritoryVariants": 12,
+    "normalizedAliases": [
+      "Tirupur → Tiruppur",
+      "Trichy → Tiruchirappalli"
+    ],
+    "crossTerritoryVisitsCount": 286,
+    "outletsWithCrossTerritoryVisits": 46,
+    "unmatchedVisitBdmCodes": []
+  },
   "outlets": {
     "total": 820,
     "uniqueCodes": 820,
@@ -215,7 +231,7 @@
     }
   ],
   "limitations": [
-    "bdms.csv was not uploaded; BDM territories are inferred from majority outlet visits in visit-log.csv.",
+    "All 12 BDMs loaded authoritatively from bdms.csv (1 missing phone, 1 invalid phone; territory aliases normalized: Tirupur → Tiruppur, Trichy → Tiruchirappalli). 286 historical visit(s) across 46 outlet(s) involve a BDM outside the outlet's master territory and are flagged without altering raw history.",
     "41 explicit zero-billing rows are preserved separately from 328 outlets with no billing rows (unknown/inactive).",
     "1,508 visit dates in DD/MM/YYYY format have distinct day and month both <= 12; DD/MM/YYYY is confirmed by dataset max values (day <= 31, month <= 7).",
     "Legacy visits with off-hours timestamps (31 rows) or short duration are flagged as anomalies for review, NOT accused as fraud.",

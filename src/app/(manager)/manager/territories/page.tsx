@@ -31,7 +31,11 @@ export default function ManagerTerritoriesPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">Territory Coverage</h1>
         <p className="text-xs text-slate-600">
-          40 raw town spellings normalized into 12 Tamil Nadu territories. BDMs derived from visit-log.csv (bdms.csv not supplied).
+          {query.data?.dataQuality.outlets.rawTownVariantCount ?? 40} raw town spellings normalized into{" "}
+          {territories.length || 12} Tamil Nadu territories.{" "}
+          {query.data?.dataQuality.bdms?.source === "csv"
+            ? "Authoritative BDM master loaded from bdms.csv."
+            : "BDMs derived from visit-log.csv (bdms.csv not supplied)."}
         </p>
       </div>
 
@@ -41,7 +45,9 @@ export default function ManagerTerritoriesPage() {
             <thead className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase text-slate-500">
               <tr>
                 <th className="px-4 py-3 font-semibold">Territory</th>
-                <th className="px-4 py-3 font-semibold">Derived BDM</th>
+                <th className="px-4 py-3 font-semibold">
+                  {query.data?.dataQuality.bdms?.source === "csv" ? "Assigned BDM" : "Derived BDM"}
+                </th>
                 <th className="px-4 py-3 text-right font-semibold">Outlets</th>
                 <th className="px-4 py-3 text-right font-semibold">Active Latest</th>
                 <th className="px-4 py-3 text-right font-semibold">Declining</th>

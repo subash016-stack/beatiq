@@ -51,6 +51,12 @@ export interface BdmRecord {
   name: string;
   territoryId: string;
   territoryName: string;
+  rawTerritory?: string;
+  phone?: string | null;
+  rawPhone?: string;
+  phoneInvalid?: boolean;
+  joinedDate?: string | null;
+  rawJoined?: string;
   assignmentSource: "csv" | "derived_from_visit_log";
 }
 
@@ -123,6 +129,7 @@ export interface LegacyVisitRecord {
   rawPurpose: string;
   remarks: string | null;
   sourceType: "legacy_unverified";
+  crossTerritoryVisit?: boolean;
   anomalies: string[];
 }
 
@@ -348,6 +355,19 @@ export interface DataQualitySummary {
     rowCount: number;
     note?: string;
   }[];
+  bdms?: {
+    total: number;
+    uniqueCodes: number;
+    source: "csv" | "derived_from_visit_log";
+    missingPhone: number;
+    invalidPhone: number;
+    missingJoinedDate: number;
+    rawTerritoryVariants: number;
+    normalizedAliases: string[];
+    crossTerritoryVisitsCount: number;
+    outletsWithCrossTerritoryVisits: number;
+    unmatchedVisitBdmCodes: string[];
+  };
   outlets: {
     total: number;
     uniqueCodes: number;

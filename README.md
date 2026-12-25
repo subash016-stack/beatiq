@@ -18,7 +18,7 @@ From programmatic analysis of the supplied CSVs (`docs/DATA-QUALITY.md`):
 - **108 outlets are missing master GPS coordinates** (e.g., `OA0043`).
 - **Master status contradicts billing** (e.g., `OA0043` marked `Dormant` yet billed ₹25.16L in Jul 2026; `OA0096` marked `ACTIVE` with no billing after Mar 2026).
 - **5,904 historical visit logs** (`visit-log.csv`): 38.3% missing remarks, 31 off-hours check-ins, 474 `shop closed`, 436 `owner not available`, tagged strictly as **`legacy_unverified`**.
-- **Missing file note**: `bdms.csv` was **not** present in the uploaded attachments. The 12 BDMs (`BDM001`–`BDM012`) and primary territories are deterministically derived from `visit-log.csv`.
+- **Authoritative BDM master (`bdms.csv`)**: All **12 BDMs (`BDM001`–`BDM012`)** loaded directly from `bdms.csv` (1 missing phone `BDM005`, 1 invalid phone `"0"` `BDM004`; territory aliases normalized: `Tirupur → Tiruppur`, `Trichy → Tiruchirappalli`; **286 historical cross-territory visits** across **46 outlets** flagged without altering raw `visit-log.csv` history).
 
 ---
 
@@ -26,7 +26,7 @@ From programmatic analysis of the supplied CSVs (`docs/DATA-QUALITY.md`):
 
 ### P0 — Complete End-to-End Workflow
 - Programmatic CSV profiling & idempotent ingestion (`npm run data:analyze`, `npm run data:import`).
-- Normalized PostgreSQL schema, constraints, RLS policies, private `visit-evidence` bucket, and atomic idempotent RPCs (`supabase/migrations/0001_initial_schema.sql`, `0002_production_hardening.sql`, `supabase/seed.sql`).
+- Normalized PostgreSQL schema, constraints, RLS policies, private `visit-evidence` bucket, and atomic idempotent RPCs (`supabase/migrations/0001_initial_schema.sql`, `0002_production_hardening.sql`, `0003_bdm_master_fields.sql`, `supabase/seed.sql`).
 - Typed repository layer (`BeatIqRepository` → `LocalRepository` / `SupabaseRepository` / `RepositoryFactory`) selected strictly via `BEATIQ_DATA_MODE=local|supabase` with fail-fast env validation and zero silent fallback to local storage.
 - Server-side image magic-byte validation (JPEG/PNG/WebP), authoritative SHA-256 hashing, stable private bucket paths (`{bdmCode}/{visitId}/storefront.{ext}`), no overwrite policy, and short-lived signed URLs (`300s`).
 - Dual-mode auth: Supabase Auth + DB `profiles` mapping in `supabase` mode (public signups without a `profiles` row get zero access); HMAC-signed `HttpOnly` cookie + `scrypt` verification in `local` mode (refuses insecure default secrets in production).
@@ -108,9 +108,9 @@ npm run data:import
 
 ## Known Limitations & Honest Notes
 
-1. **Local vs Hosted Supabase Mode**: `LocalRepository` supports immediate zero-credential evaluation. `SupabaseRepository` (`BEATIQ_DATA_MODE=supabase`), migrations `0001` & `0002`, atomic Postgres RPCs, and `scripts/create-demo-users.ts --provision` are **implemented and typechecked**, but **hosted Supabase integration tests have not yet been executed** because no Supabase project credentials are configured here.
+1. **Local vs Hosted Supabase Mode**: `LocalRepository` supports immediate zero-credential evaluation. `SupabaseRepository` (`BEATIQ_DATA_MODE=supabase`), migrations `0001`–`0003`, atomic Postgres RPCs, and `scripts/create-demo-users.ts --provision` are **implemented and typechecked**, but **hosted Supabase integration tests have not yet been executed** because no Supabase project credentials are configured here.
 2. **Browser Evidence Limits**: Browser GPS and uploaded photos cannot mathematically prove physical presence or prevent all client-level spoofing. Signals are intentionally labeled as heuristic indicators for human review.
-3. **`bdms.csv` Absent**: Only `outlets.csv`, `billing-monthly.csv`, and `visit-log.csv` were supplied in the workspace. Supplying the original `bdms.csv` in `data/raw/bdms.csv` enables authoritative BDM master ingestion.
+3. **All Four Original CSVs Ingested**: `outlets.csv` (820), `billing-monthly.csv` (2,142), `visit-log.csv` (5,904), and `bdms.csv` (12) are all ingested verbatim from `data/raw/`. Historical cross-territory visits (286 rows) are flagged rather than altered.
 4. **Public Repository Notice**: Review Intersect policy before publishing raw supplied CSV files (`data/raw/`) in a public repository.
 5. **Live HTTPS Deployment**: Requires Vercel + Supabase account credentials to publish a public HTTPS URL.
 

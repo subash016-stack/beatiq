@@ -201,7 +201,7 @@ test.describe("BeatIQ full 12-step end-to-end QA", () => {
     await page.getByRole("link", { name: "Data Quality" }).click();
     await expect(page).toHaveURL(/\/manager\/data-quality$/);
     await expect(page.getByText("bdms.csv").first()).toBeVisible();
-    await expect(page.getByText("Not supplied").first()).toBeVisible();
+    await expect(page.getByText("12 rows").first()).toBeVisible();
     await page.screenshot({ path: path.join(SHOTS_DIR, "12d-manager-data-quality.png"), fullPage: true });
 
     // Final assertions for runtime cleanliness
