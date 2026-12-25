@@ -15,6 +15,7 @@
     "test:e2e": "playwright test",
     "data:analyze": "tsx scripts/analyze-data.ts",
     "data:import": "tsx scripts/import-data.ts",
+    "data:seed:supabase": "tsx scripts/seed-supabase.ts",
     "demo:users": "tsx scripts/create-demo-users.ts"
   },
   "dependencies": {

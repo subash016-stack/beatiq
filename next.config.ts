@@ -6,6 +6,9 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
+  outputFileTracingIncludes: {
+    "/api/**": ["./data/processed/dataset.json"],
+  },
   headers: async () => [
     {
       source: "/(.*)",
