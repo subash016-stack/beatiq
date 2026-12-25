@@ -28,7 +28,7 @@ export default function BdmFollowUpsPage() {
       const res = await fetch("/api/v1/follow-ups");
       if (!res.ok) throw new Error("Could not load follow-ups");
       const json = (await res.json()) as { data: { items: FollowUpRecord[] } };
-      return json.data.items;
+      return json.data;
     },
     enabled: Boolean(user),
   });
@@ -54,7 +54,7 @@ export default function BdmFollowUpsPage() {
   });
 
   const today = new Date().toISOString().slice(0, 10);
-  const items = followUpsQuery.data ?? [];
+  const items = Array.isArray(followUpsQuery.data?.items) ? followUpsQuery.data.items : [];
 
   return (
     <div className="space-y-4">

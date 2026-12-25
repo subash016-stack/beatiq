@@ -850,7 +850,7 @@ export default function VisitCapturePage() {
         </CardContent>
       </Card>
 
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="flex flex-col gap-2 pb-6 sm:flex-row">
         <Button
           type="button"
           variant="outline"

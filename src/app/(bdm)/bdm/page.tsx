@@ -258,19 +258,13 @@ export default function BdmTodayPage() {
                       <PriorityBadge priority={priority} />
                     </div>
 
-                    <div className="grid grid-cols-3 gap-2 rounded-lg bg-slate-50 p-2.5 text-xs">
+                    <div className="grid grid-cols-2 gap-x-3 gap-y-2 rounded-lg bg-slate-50 p-2.5 text-xs sm:grid-cols-3">
                       <div>
                         <div className="text-[10px] uppercase text-slate-500">
                           {formatMonthLabel(billing.latestMonth)}
                         </div>
                         <div className="font-semibold text-slate-900">
                           {billing.latestValue !== null ? formatInrCompact(billing.latestValue) : "Missing"}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-[10px] uppercase text-slate-500">Trend</div>
-                        <div className="mt-0.5">
-                          <TrendBadge trend={billing.trend} />
                         </div>
                       </div>
                       <div>
@@ -281,6 +275,12 @@ export default function BdmTodayPage() {
                             : lastLegacyVisit?.visitDate
                               ? `${formatDateIst(lastLegacyVisit.visitDate)}*`
                               : "None"}
+                        </div>
+                      </div>
+                      <div className="col-span-2 sm:col-span-1">
+                        <div className="text-[10px] uppercase text-slate-500">Trend</div>
+                        <div className="mt-0.5">
+                          <TrendBadge trend={billing.trend} />
                         </div>
                       </div>
                     </div>

@@ -217,6 +217,7 @@ export default function ManagerOverviewPage() {
                   stroke="#e11d48"
                   strokeWidth={2.5}
                   dot={{ r: 4 }}
+                  isAnimationActive={false}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -239,7 +240,7 @@ export default function ManagerOverviewPage() {
                 <XAxis dataKey="month" tick={{ fontSize: 12, fill: "#475569" }} />
                 <YAxis tick={{ fontSize: 12, fill: "#475569" }} tickFormatter={(v) => `₹${v}Cr`} />
                 <Tooltip formatter={(val: number) => [`₹${val} Cr`, "Billing Value"]} />
-                <Bar dataKey="valueCr" fill="#1d4ed8" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="valueCr" fill="#1d4ed8" radius={[6, 6, 0, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>

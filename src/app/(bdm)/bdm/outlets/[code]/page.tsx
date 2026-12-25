@@ -160,7 +160,7 @@ export default function OutletIntelligencePage() {
                     : "Unknown"}
               </p>
             </div>
-            <div className="flex flex-col items-end gap-1">
+            <div className="flex flex-wrap items-center gap-1.5 sm:flex-col sm:items-end">
               <PriorityBadge priority={priority} />
               <TrendBadge trend={billing.trend} />
             </div>
@@ -268,7 +268,7 @@ export default function OutletIntelligencePage() {
                     return [`${formatInr(p?.rawValue ?? value * 100_000)} (${p?.units ?? 0} units)`, "Billing"];
                   }}
                 />
-                <Bar dataKey="valueLakhs" radius={[6, 6, 0, 0]}>
+                <Bar dataKey="valueLakhs" radius={[6, 6, 0, 0]} isAnimationActive={false}>
                   {chartData.map((entry, idx) => (
                     <Cell
                       key={`cell-${idx}`}

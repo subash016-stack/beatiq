@@ -36,3 +36,8 @@ Honest log of AI assistance used during BeatIQ development, including genuine mi
 - **Mistake**: Set `secure: process.env.NODE_ENV === "production"` on `beatiq_session` in `src/app/api/auth/login/route.ts`, which caused HTTP clients testing `next start` on `http://127.0.0.1:3123` to drop the cookie and receive `401 Unauthorized` right after login.
 - **How caught**: End-to-end live API smoke test against the built server.
 - **Fix**: Derived `secure` from the actual request protocol (`x-forwarded-proto === "https"` or `req.nextUrl.protocol === "https:"`), keeping cookies `Secure` on HTTPS deployments while working seamlessly on local HTTP `next start`.
+
+### 6. TanStack Query Cache Key Shape Collisions Crashed `/bdm/visits` & `/bdm/follow-ups`
+- **Mistake**: Both `src/app/(bdm)/bdm/page.tsx` and the detail pages (`bdm/visits/page.tsx` and `bdm/follow-ups/page.tsx`) shared `queryKey: ["visits"]` and `queryKey: ["follow-ups"]`, but `bdm/page.tsx` cached `{ items: [...] }` while the detail pages returned `json.data.items` directly. Navigating from Today → Visits crashed with `TypeError: submitted.map is not a function`, and Today → Follow-ups hit the same collision.
+- **How caught**: Full 12-step headless Google Chrome Playwright E2E test (`tests/e2e/beatiq-workflow.spec.ts`) caught both crashes immediately during real navigation.
+- **Fix**: Standardized both `["visits"]` and `["follow-ups"]` to cache `{ items: [...] }` with `Array.isArray` guards. Also fixed `eslint.config.mjs` to ignore `.next/`/`next-env.d.ts`/`test-results/`, fixed mobile 390px badge overlap (`bdm/page.tsx`), Tamil bottom-nav label truncation (`layout.tsx`), Recharts animation delay, and added `src/app/icon.svg` to eliminate the `/favicon.ico` 404.

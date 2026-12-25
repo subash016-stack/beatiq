@@ -39,7 +39,7 @@ export default function BdmVisitsPage() {
       const res = await fetch("/api/v1/visits");
       if (!res.ok) throw new Error("Failed to load visits");
       const json = (await res.json()) as { data: { items: AppVisitRecord[] } };
-      return json.data.items;
+      return json.data;
     },
     enabled: Boolean(user),
   });
@@ -63,7 +63,7 @@ export default function BdmVisitsPage() {
     await refreshPendingCount();
   }
 
-  const submitted = visitsQuery.data ?? [];
+  const submitted = Array.isArray(visitsQuery.data?.items) ? visitsQuery.data.items : [];
 
   return (
     <div className="space-y-5">

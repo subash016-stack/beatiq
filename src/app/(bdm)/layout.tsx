@@ -125,12 +125,12 @@ export default function BdmLayout({ children }: { children: React.ReactNode }) {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium transition-colors",
+                  "flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-0.5 overflow-hidden px-1 text-[10px] font-medium transition-colors sm:text-[11px]",
                   active ? "text-blue-700" : "text-slate-500 hover:text-slate-800"
                 )}
               >
-                <Icon className={cn("h-5 w-5", active && "text-blue-700")} />
-                <span className="truncate">{item.label}</span>
+                <Icon className={cn("h-5 w-5 shrink-0", active && "text-blue-700")} />
+                <span className="max-w-full truncate">{item.label}</span>
               </Link>
             );
           })}
